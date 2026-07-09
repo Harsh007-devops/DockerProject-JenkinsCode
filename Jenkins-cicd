@@ -1,0 +1,47 @@
+pipeline{
+    tools{
+        maven 'mymaven'
+    }
+    agent any
+
+    stages{
+        stage('Clone Repo'){
+            steps{
+                git 'https://github.com/hupadhyay007/DevOpsCodeDemo.git'
+            }
+        }
+        stage('test code'){
+            steps{
+                sh 'mvn test'
+            }
+        }
+         stage('Build Artifact'){
+            steps{
+                sh 'mvn package'
+            }
+        }
+        stage('Build the docker Images'){
+            steps{
+                sh 'docker build -t newmyjavaimage .'
+            }
+        }
+        stage('Push to dockerHub'){
+            steps{
+               withCredentials([string(credentialsId: 'DOCKER_HUB_PASWD1', variable: 'DOCKER_HUB_PASWD')]) {
+                 sh 'docker login -u hupadhyay007 -p ${DOCKER_HUB_PASWD}'
+            }
+            sh 'docker tag newmyjavaimage hupadhyay007/newmyjavaimage'
+            sh 'docker push hupadhyay007/newmyjavaimage'
+            }
+        }
+        
+        stage('Deploy the application')
+        {
+            steps{
+                sh 'docker run -d -P hupadhyay007/myjavaimage'
+            }
+        }
+
+    }
+}
+
